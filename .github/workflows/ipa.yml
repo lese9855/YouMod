@@ -120,10 +120,8 @@ jobs:
           exclude_inputs: bundle_id,display_name,icon_url,youpip,ytuhd,ryd,abconfig,ytweaks,youslider,gonerino,demc,volboost,repo,branch,youquality
           
       - name: Install MEGA downloader
-        if: ${{ startsWith(inputs.ipa_url, 'https://mega.nz/') }}
-        run: |
-          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-          brew install megatools
+        if: ${{ startsWith(inputs.ipa_url, 'https://mega.nz') }}
+        run: brew install megatools
 
       - name: Download IPA from Mega share link
         if: ${{ startsWith(inputs.ipa_url, 'https://mega.nz/') }}
@@ -133,11 +131,11 @@ jobs:
           megadl --no-progress --path youtube.ipa "$IPA_URL"
 
       - name: Download IPA from direct URL
-        if: ${{ !startsWith(inputs.ipa_url, 'https://mega.nz/') }}
+        if: ${{ !startsWith(inputs.ipa_url, 'https://mega.nz') }}
         env:
           IPA_URL: ${{ inputs.ipa_url }}
         run: |
-          wget "$IPA_URL" --quiet --no-verbose -O youtube.ipa
+          curl -sL "$IPA_URL" -o youtube.ipa
 
       - name: Validate IPA
         run: |
@@ -155,17 +153,13 @@ jobs:
 
       - name: Install Dependencies
         run: |
-          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
           brew install make ldid
-          echo "/home/linuxbrew/.linuxbrew/bin" >> $GITHUB_PATH
           echo "$(brew --prefix make)/libexec/gnubin" >> $GITHUB_PATH
           echo "THEOS=${{ github.workspace }}/theos" >> $GITHUB_ENV
 
       - name: Install Go
         if: ${{ inputs.gonerino }}
-        run: |
-          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-          brew install go
+        run: brew install go
 
       # Original from YTweaks
       - name: Get tweaks commit
@@ -181,7 +175,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: theos
-          key: 16.5-SDK-${{ env.THEOS_COMMIT }}
+          key: macos-16.5-SDK-${{ env.THEOS_COMMIT }}
 
       - name: Setup Theos
         if: ${{ steps.cache-theos.outputs.cache-hit != 'true' }}
@@ -270,8 +264,8 @@ jobs:
       - name: Clone YouSlider
         if: ${{ inputs.youslider }}
         run: |
-          git clone --quiet --depth=1 https://github.com/PoomSmart/YouSlider.git
-          wget --no-verbose --quiet https://github.com/Tonwalter888/Tonwalter888.github.io/raw/refs/heads/main/debs/alderis.deb
+          git clone --quiet --depth=1 https://github.com
+          curl -sL "https://github.com" -o alderis.deb
 
       - name: Clone YTweaks
         if: ${{ inputs.ytweaks }}
@@ -353,9 +347,7 @@ jobs:
         if: ${{ inputs.demc }}
         run: |
           cd DontEatMyContent
-          # Tweak.h has a tentative global (CGFloat constant;) in a header
-          # shared by two compile units; clang on Linux defaults to -fno-common.
-          sed -i 's/-fobjc-arc/-fobjc-arc -fcommon/' Makefile
+          sed -i '' 's/-fobjc-arc/-fobjc-arc -fcommon/' Makefile
           make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
           mv packages/*.deb ${{ github.workspace }}/demc.deb
 
